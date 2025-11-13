@@ -12,7 +12,7 @@ import { useToast } from '../../components/Toast.jsx';
 
 const schema = yup.object({
   name: yup.string().required('Nombre requerido'),
-  email: yup.string().email('Correo inválido').nullable(),
+  contactEmail: yup.string().email('Correo inválido').nullable(),
   phone: yup.string().nullable(),
   taxId: yup.string().required('RUC requerido')
 });
@@ -27,11 +27,31 @@ const SuppliersPage = () => {
     queryKey: ['suppliers'],
     queryFn: async () => {
       const { data: response } = await api.get('/suppliers');
-      return response;
+      if (Array.isArray(response)) {
+        const records = response.map((item) => ({
+          ...item,
+          contactEmail: item.contactEmail ?? ''
+        }));
+        return { records, total: records.length };
+      }
+      const records = Array.isArray(response?.records)
+        ? response.records.map((item) => ({
+            ...item,
+            contactEmail: item.contactEmail ?? ''
+          }))
+        : [];
+      const total = Number.isFinite(response?.total) ? response.total : records.length;
+      return { records, total };
     },
     initialData: {
       records: [
-        { id: 'sup-1', name: 'Tech Import SAC', email: 'ventas@techimport.com', phone: '01-555-1234', taxId: '20123456789' }
+        {
+          id: 'sup-1',
+          name: 'Tech Import SAC',
+          contactEmail: 'ventas@techimport.com',
+          phone: '01-555-1234',
+          taxId: '20123456789'
+        }
       ],
       total: 1
     }
@@ -39,7 +59,7 @@ const SuppliersPage = () => {
 
   const { control, reset, handleSubmit } = useForm({
     resolver: yupResolver(schema),
-    defaultValues: { name: '', email: '', phone: '', taxId: '' }
+    defaultValues: { name: '', contactEmail: '', phone: '', taxId: '' }
   });
 
   const mutation = useMutation({
@@ -75,7 +95,7 @@ const SuppliersPage = () => {
         </div>
       )
     },
-    { key: 'email', title: 'Correo' },
+    { key: 'contactEmail', title: 'Correo' },
     { key: 'phone', title: 'Teléfono' },
     {
       key: 'actions',
@@ -85,7 +105,12 @@ const SuppliersPage = () => {
           type="button"
           onClick={() => {
             setEditing(row);
-            reset(row);
+            reset({
+              name: row.name || '',
+              contactEmail: row.contactEmail || '',
+              phone: row.phone || '',
+              taxId: row.taxId || ''
+            });
             setModalOpen(true);
           }}
           className="inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-1 text-xs text-white transition hover:border-white/20 hover:text-[var(--accent)]"
@@ -145,7 +170,7 @@ const SuppliersPage = () => {
         <div className="grid gap-4">
           <FormField control={control} name="name" label="Razón social" />
           <FormField control={control} name="taxId" label="RUC" />
-          <FormField control={control} name="email" label="Correo" type="email" />
+          <FormField control={control} name="contactEmail" label="Correo" type="email" />
           <FormField control={control} name="phone" label="Teléfono" />
         </div>
       </Modal>

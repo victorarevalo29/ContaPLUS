@@ -186,7 +186,9 @@ export const incomeStatement = async (req, res, next) => {
     const inventoryLedgerRow = inventoryAccount ? ledgerMap.get(inventoryAccount._id.toString()) : null;
     const costLedgerRow = costAccount ? ledgerMap.get(costAccount._id.toString()) : null;
 
-    const inventoryLedgerBalance = inventoryLedgerRow ? round(inventoryLedgerRow.debit - inventoryLedgerRow.credit) : null;
+    const inventoryLedgerBalance = inventoryLedgerRow
+      ? round(inventoryLedgerRow.debit - inventoryLedgerRow.credit)
+      : null;
     const costLedgerBalance = costLedgerRow ? round(costLedgerRow.debit - costLedgerRow.credit) : null;
 
     const inventoryAdjustments = {
@@ -197,8 +199,8 @@ export const incomeStatement = async (req, res, next) => {
       costAccount: costAccount
         ? { id: costAccount._id, code: costAccount.code, name: costAccount.name }
         : null,
-      ledgerInventoryBalance,
-      ledgerCostBalance,
+      inventoryLedgerBalance,
+      costLedgerBalance,
       suggestedEntries:
         inventoryAccount && costAccount && !isZero(inventory.totalValue)
           ? [
