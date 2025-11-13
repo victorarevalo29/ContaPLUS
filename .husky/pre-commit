@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+
+echo "running lint and tests before commit..."
+
+npm run lint:backend || exit 1
+npm run lint:frontend || exit 1
+npm run test:backend || exit 1
+npm run test:frontend || exit 1

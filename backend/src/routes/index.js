@@ -1,0 +1,42 @@
+import { Router } from 'express';
+import authRoutes from './auth.routes.js';
+import userRoutes from './user.routes.js';
+import accountRoutes from './account.routes.js';
+import journalRoutes from './journal.routes.js';
+import ledgerRoutes from './ledger.routes.js';
+import inventoryRoutes from './inventory.routes.js';
+import supplierRoutes from './supplier.routes.js';
+import purchaseRoutes from './purchase.routes.js';
+import saleRoutes from './sale.routes.js';
+import reportRoutes from './report.routes.js';
+import settingsRoutes from './settings.routes.js';
+import activityRoutes from './activity.routes.js';
+import adminRoutes from './admin.routes.js';
+import companyRoutes from './company.routes.js';
+import searchRoutes from './search.routes.js';
+import manualRoutes from './manual.routes.js';
+import onboardingRoutes from './onboarding.routes.js';
+import analyticsRoutes from './analytics.routes.js';
+
+const router = Router();
+
+router.use('/auth', authRoutes);
+router.use('/users', userRoutes);
+router.use('/accounts', accountRoutes);
+router.use('/journal', journalRoutes);
+router.use('/ledger', ledgerRoutes);
+router.use('/inventory', inventoryRoutes);
+router.use('/suppliers', supplierRoutes);
+router.use('/purchases', purchaseRoutes);
+router.use('/sales', saleRoutes);
+router.use('/reports', reportRoutes);
+router.use('/settings', settingsRoutes);
+router.use('/activity', activityRoutes);
+router.use('/admin', adminRoutes);
+router.use('/companies', companyRoutes);
+router.use('/search', searchRoutes);
+router.use('/manual', manualRoutes);
+router.use('/onboarding', onboardingRoutes);
+router.use('/analytics', analyticsRoutes);
+
+export default router;

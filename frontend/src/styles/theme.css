@@ -1,0 +1,86 @@
+:root {
+  --accent: #23c448;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease, filter 0.3s ease;
+  filter: brightness(var(--app-brightness, 1));
+}
+
+body.theme-dark {
+  background-color: #020617;
+  color: #e2e8f0;
+}
+
+body.theme-light {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+body.theme-light .bg-slate-950,
+body.theme-light .bg-slate-900,
+body.theme-light .bg-slate-950\/95,
+body.theme-light .bg-slate-900\/95,
+body.theme-light .bg-slate-900\/90,
+body.theme-light .bg-slate-900\/80,
+body.theme-light .bg-slate-900\/70,
+body.theme-light .bg-slate-900\/60,
+body.theme-light .bg-slate-900\/50,
+body.theme-light .bg-slate-900\/40,
+body.theme-light .bg-slate-900\/30,
+body.theme-light .bg-slate-900\/20,
+body.theme-light .bg-slate-800,
+body.theme-light .bg-slate-800\/80,
+body.theme-light .bg-slate-800\/60,
+body.theme-light .bg-slate-800\/40 {
+  background-color: rgba(248, 250, 252, 0.92) !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .text-white,
+body.theme-light .text-slate-50,
+body.theme-light .text-slate-100,
+body.theme-light .text-slate-200 {
+  color: #0f172a !important;
+}
+
+body.theme-light .text-slate-300 {
+  color: #1e293b !important;
+}
+
+body.theme-light .text-slate-400 {
+  color: #334155 !important;
+}
+
+body.theme-light .text-slate-500 {
+  color: #475569 !important;
+}
+
+body.theme-light .text-slate-600 {
+  color: #64748b !important;
+}
+
+body.theme-light .border-white\/10,
+body.theme-light .border-white\/5,
+body.theme-light .border-white\/20 {
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+body.theme-light .shadow-emerald-500\/10 {
+  box-shadow: 0 10px 30px rgba(34, 197, 94, 0.12) !important;
+}
+
+body.theme-light .from-slate-950 {
+  --tw-gradient-from: rgba(241, 245, 249, 1) var(--tw-gradient-from-position);
+  --tw-gradient-to: rgba(241, 245, 249, 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+body.theme-light .via-slate-900 {
+  --tw-gradient-stops: var(--tw-gradient-from), rgba(226, 232, 240, 0.8), var(--tw-gradient-to);
+}
+
+body.theme-light .to-slate-950 {
+  --tw-gradient-to: rgba(226, 232, 240, 1) var(--tw-gradient-to-position);
+}
