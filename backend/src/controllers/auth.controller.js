@@ -13,6 +13,39 @@ const buildAuthResponse = (user, token, company) => ({
   company
 });
 
+export const listCompaniesForLogin = async (req, res, next) => {
+  try {
+    ensureValid(req);
+
+    const { email } = req.body;
+    const users = await User.find({ email }).populate('companyId', 'name vatPercentage logoUrl settings');
+
+    if (!users.length) {
+      return res.json({ companies: [] });
+    }
+
+    const companiesMap = new Map();
+
+    users.forEach((user) => {
+      if (!user.companyId) return;
+      const key = user.companyId._id.toString();
+      if (!companiesMap.has(key)) {
+        companiesMap.set(key, {
+          id: user.companyId._id,
+          name: user.companyId.name,
+          vatPercentage: user.companyId.vatPercentage,
+          logoUrl: user.companyId.logoUrl,
+          settings: user.companyId.settings
+        });
+      }
+    });
+
+    res.json({ companies: Array.from(companiesMap.values()) });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const register = async (req, res, next) => {
   try {
     ensureValid(req);

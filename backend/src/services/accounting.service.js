@@ -17,7 +17,8 @@ const REQUIRED_ACCOUNTS = {
   accountsPayable: { code: '2-001', name: 'Cuentas por Pagar', type: 'Pasivo', level: 1 },
   vatPayable: { code: '2-002', name: 'IVA por Pagar', type: 'Pasivo', level: 1 },
   sales: { code: '4-001', name: 'Ventas', type: 'Ingreso', level: 1 },
-  costOfSales: { code: '5-001', name: 'Costo de Ventas', type: 'Gasto', level: 1 }
+  costOfSales: { code: '5-001', name: 'Costo de Ventas', type: 'Gasto', level: 1 },
+  salesExpense: { code: '6-001', name: 'Gastos de Venta', type: 'Gasto', level: 1 }
 };
 
 const ensureAccount = async (companyId, accountDefinition) => {
@@ -178,7 +179,7 @@ export const buildPurchaseJournalLines = ({ purchase, accounts }) => {
   return lines;
 };
 
-export const buildSaleJournalLines = ({ sale, accounts }) => {
+export const buildSaleJournalLines = ({ sale, accounts, expenseAccountIndex = {} }) => {
   const lines = [];
   const description = `Venta ${sale.documentNumber}`;
 
@@ -204,6 +205,43 @@ export const buildSaleJournalLines = ({ sale, accounts }) => {
       description: 'IVA por pagar',
       credit: sale.vatAmount
     }));
+  }
+
+  if (Array.isArray(sale.expenses) && sale.expenses.length > 0) {
+    const expenseTotal = roundMoney(
+      sale.expenses.reduce((acc, item) => acc + Number(item?.amount || 0), 0)
+    );
+
+    sale.expenses.forEach((expense, index) => {
+      const amount = roundMoney(expense?.amount || 0);
+      if (amount <= 0) return;
+      const fallbackAccount = accounts.salesExpense?._id || accounts.costOfSales?._id;
+      const accountKey = expense?.accountId ? expense.accountId.toString() : null;
+      const expenseAccountDoc = accountKey ? expenseAccountIndex[accountKey] : null;
+      const accountId = expenseAccountDoc?._id || expense?.accountId || fallbackAccount;
+      if (!accountId) {
+        return;
+      }
+
+      lines.push(
+        mapLineToJournal({
+          accountId,
+          description: expense.concept || `Gasto de venta ${index + 1}`,
+          debit: amount
+        })
+      );
+    });
+
+    if (expenseTotal > 0) {
+      const creditAccount = accounts.accountsPayable?._id || accounts.cash?._id || accounts.bank?._id || accounts.accountsReceivable._id;
+      lines.push(
+        mapLineToJournal({
+          accountId: creditAccount,
+          description: 'Gastos de venta por pagar',
+          credit: expenseTotal
+        })
+      );
+    }
   }
 
   return lines;
@@ -242,8 +280,34 @@ export const createPurchaseJournal = async ({ purchase, companyId, userId }) => 
 };
 
 export const createSaleJournal = async ({ sale, companyId, userId }) => {
-  const accounts = await ensureAccountingAccounts(companyId, ['accountsReceivable', 'sales', 'vatPayable']);
-  const lines = buildSaleJournalLines({ sale, accounts });
+  const needsExpenseAccounts = Array.isArray(sale.expenses) && sale.expenses.length > 0;
+  const requiredKeys = ['accountsReceivable', 'sales', 'vatPayable'];
+  if (needsExpenseAccounts) {
+    requiredKeys.push('salesExpense', 'accountsPayable');
+  }
+  const accounts = await ensureAccountingAccounts(companyId, [...new Set(requiredKeys)]);
+
+  let expenseAccountIndex = {};
+  if (needsExpenseAccounts) {
+    const expenseAccountIds = [...new Set(
+      sale.expenses
+        .map((expense) => expense?.accountId)
+        .filter((id) => Boolean(id))
+        .map((id) => id.toString())
+    )];
+    if (expenseAccountIds.length > 0) {
+      const docs = await Account.find({
+        _id: { $in: expenseAccountIds.map((id) => new ObjectId(id)) },
+        companyId
+      }).lean();
+      expenseAccountIndex = docs.reduce((acc, doc) => {
+        acc[doc._id.toString()] = doc;
+        return acc;
+      }, {});
+    }
+  }
+
+  const lines = buildSaleJournalLines({ sale, accounts, expenseAccountIndex });
   const journal = await createAndPostJournal({
     companyId,
     date: sale.date,

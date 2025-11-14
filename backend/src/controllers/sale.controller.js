@@ -2,17 +2,19 @@ import { Sale } from '../models/sale.model.js';
 import { InventoryItem } from '../models/inventoryItem.model.js';
 import { Company } from '../models/company.model.js';
 import { registerInventoryMovement } from '../services/inventory.service.js';
-import { normaliseSaleLines, createSaleJournal } from '../services/accounting.service.js';
+import { normaliseSaleLines, createSaleJournal, roundMoney } from '../services/accounting.service.js';
 import { ensureValid } from '../utils/validation.js';
 
 const mapSale = (sale) => ({
   id: sale._id,
   customerName: sale.customerName,
+  customer: sale.customerName,
   documentNumber: sale.documentNumber,
   date: sale.date,
   total: sale.total,
   status: sale.status,
-  currency: sale.currency
+  currency: sale.currency,
+  totalExpenses: sale.totalExpenses ?? 0
 });
 
 const ensureItemsBelongToCompany = async (lines, companyId) => {
@@ -57,7 +59,8 @@ export const createSale = async (req, res, next) => {
       lines,
       status = 'issued',
       currency = 'PEN',
-      autoJournal = true
+      autoJournal = true,
+      expenses = []
     } = req.body;
 
     await ensureItemsBelongToCompany(lines, req.companyId);
@@ -69,6 +72,17 @@ export const createSale = async (req, res, next) => {
 
     const { lines: normalisedLines, totals } = normaliseSaleLines(lines, company.vatPercentage);
 
+    const cleanedExpenses = Array.isArray(expenses)
+      ? expenses
+          .filter((item) => item && typeof item === 'object' && item.concept && Number(item.amount) >= 0)
+          .map((item) => ({
+            concept: item.concept,
+            amount: roundMoney(item.amount),
+            accountId: item.accountId || null
+          }))
+      : [];
+    const totalExpenses = cleanedExpenses.reduce((acc, item) => acc + Number(item.amount || 0), 0);
+
     const sale = await Sale.create({
       companyId: req.companyId,
       customerName,
@@ -79,7 +93,9 @@ export const createSale = async (req, res, next) => {
       subtotal: totals.subtotal,
       vatAmount: totals.vatAmount,
       total: totals.total,
-      status
+      status,
+      expenses: cleanedExpenses,
+      totalExpenses: roundMoney(totalExpenses)
     });
 
     if (status !== 'draft') {
@@ -119,7 +135,8 @@ export const updateSale = async (req, res, next) => {
       status,
       customerName,
       currency,
-      autoJournal = true
+      autoJournal = true,
+      expenses
     } = req.body;
 
     const sale = await Sale.findOne({ _id: saleId, companyId: req.companyId });
@@ -142,6 +159,18 @@ export const updateSale = async (req, res, next) => {
       sale.subtotal = totals.subtotal;
       sale.vatAmount = totals.vatAmount;
       sale.total = totals.total;
+    }
+
+    if (Array.isArray(expenses)) {
+      const cleanedExpenses = expenses
+        .filter((item) => item && typeof item === 'object' && item.concept && Number(item.amount) >= 0)
+        .map((item) => ({
+          concept: item.concept,
+          amount: roundMoney(item.amount),
+          accountId: item.accountId || null
+        }));
+      sale.expenses = cleanedExpenses;
+      sale.totalExpenses = roundMoney(cleanedExpenses.reduce((acc, item) => acc + Number(item.amount || 0), 0));
     }
 
     if (date) sale.date = date;

@@ -13,6 +13,10 @@ export const loginValidator = [
   body('companyId').optional().isMongoId()
 ];
 
+export const companyResolverValidator = [
+  body('email').isEmail()
+];
+
 export const updateProfileValidator = [
   body('name').optional().isString().notEmpty(),
   body('currentPassword').optional().isString().isLength({ min: 8 }),

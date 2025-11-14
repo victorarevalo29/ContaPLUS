@@ -55,6 +55,11 @@ export const clearSession = () => {
 };
 
 const ensureCompanyId = (config) => {
+  const skipInjectionPatterns = ['/auth/login', '/auth/register', '/auth/companies'];
+  if (skipInjectionPatterns.some((pattern) => config.url?.startsWith(pattern))) {
+    return config;
+  }
+
   const companyId = getStoredCompanyId() || getAuthPayload()?.companyId;
   if (!companyId) {
     return config;
@@ -98,7 +103,11 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error?.response?.status === 401) {
-      clearSession();
+      const hadAuthHeader = Boolean(error?.config?.headers?.Authorization);
+      const tokenPresent = Boolean(getStoredToken());
+      if (hadAuthHeader || tokenPresent) {
+        clearSession();
+      }
     }
     return Promise.reject(error);
   }

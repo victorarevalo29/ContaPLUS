@@ -21,6 +21,15 @@ const saleSchema = new mongoose.Schema({
   subtotal: { type: Number, required: true },
   vatAmount: { type: Number, required: true },
   total: { type: Number, required: true },
+  expenses: {
+    type: [{
+      concept: { type: String, required: true, trim: true },
+      amount: { type: Number, required: true, min: 0 },
+      accountId: { type: mongoose.Schema.Types.ObjectId, ref: 'Account' }
+    }],
+    default: []
+  },
+  totalExpenses: { type: Number, default: 0, min: 0 },
   currency: { type: String, default: 'PEN' },
   status: { type: String, enum: ['draft', 'issued', 'paid'], default: 'draft' },
   journalEntryId: { type: mongoose.Schema.Types.ObjectId, ref: 'JournalEntry', default: null }
